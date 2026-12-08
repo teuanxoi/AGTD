@@ -1,5 +1,7 @@
 # AGTD
 A bilingual Vietnamese-English AI-generated text detection project using machine learning and LLMs.
+
+Baseline Qwen qua Ollama và so sánh zero-shot/few-shot: [hướng dẫn và kết quả](experiments/qwen/README.md).
 # Processed Dataset
 
 Các file CSV trong thư mục `processed/` được tạo từ dataset FAIDSet.

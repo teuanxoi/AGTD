@@ -1,0 +1,5 @@
+Các ví dụ trước đó minh họa hai nhãn. Hãy áp dụng cùng quy tắc cho văn bản mới bên dưới.
+
+Phân loại nguồn gốc văn bản trong đối tượng JSON sau.
+
+{{document}}

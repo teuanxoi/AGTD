@@ -1,0 +1,22 @@
+[
+  {
+    "id": "798317d2a37b132148d836ecb1784c82bf1b6bdb6bb44836a7a72f94f7a476d0",
+    "label": "Human",
+    "text": "Check enemy and bullet collision This test case is to check the collision between the character and the enemy (Figure 4.9)."
+  },
+  {
+    "id": "32ea9aec8a1822c4bfc11d2ca5a883011b64d47af84adba549219a6f097aef31",
+    "label": "AI",
+    "text": "The selected file is permanently deleted from the system, and it is also removed from the recent scans list automatically."
+  },
+  {
+    "id": "35a0fba5a52f47352244b6120b48c2893fc7c364fe3b1dbc8f75cb23a6b4878b",
+    "label": "Human",
+    "text": "This paper deals with the issue of concept drift in supervised machine learn-ing. We make use of graphical models to elicit the visible structure of the dataand we infer from there changes in the hidden context. Differently from previous concept-drift detection methods, this application does no […] eation of new links and the disappearing of existing ones in different time periods. The paper suggests a method that highlights the changes and eventually produce a metric to evaluate the stability over time. The paper evaluate the method with real world data on the Australian Electric market."
+  },
+  {
+    "id": "dc479f2ef3b5bbd64ed1812d56de18a88b798d84e89096dc210a42de199f1ab4",
+    "label": "AI",
+    "text": "Color constancy remains a fundamental challenge in computer vision, impacting tasks such as object recognition and image analysis under varying illumination conditions. This paper presents a novel approach leveraging the Bag of Color Features (BoCF) framework to enhance computational color cons […] new perspective and toolkit for image pre-processing tasks, with potential applications in digital photography, autonomous vehicles, and advanced visual perception systems. Keywords: color constancy, bag of features, computer vision, color descriptors, illumination estimation, image processing."
+  }
+]

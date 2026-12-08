@@ -1,0 +1,3 @@
+mode,status,planned,attempted,valid,invalid,accuracy,macro_f1,f1_human,f1_ai,human_as_human,human_as_ai,human_invalid,ai_as_human,ai_as_ai,ai_invalid,mean_latency_ms
+zero-shot,completed,100,100,100,0,0.51,0.4650070968446337,0.30985915492957744,0.6201550387596899,11,39,0,10,40,0,610
+few-shot,completed,100,100,100,0,0.6,0.554367201426025,0.4117647058823529,0.696969696969697,14,36,0,4,46,0,545
