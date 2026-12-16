@@ -46,7 +46,7 @@ with st.sidebar:
 
 st.title("AI Text Detector")
 st.write(
-    "Công cụ thử nghiệm nhận diện văn bản tiếng Việt và tiếng Anh "
+    "Công cụ thử nghiệm nhận diện văn bản do AI "
     "bằng các mô hình học máy (Logistic Regression, LinearSVC) và mô hình ngôn ngữ lớn (Qwen 2.5 3B)."
 )
 st.caption(
@@ -97,7 +97,7 @@ try:
             f"Thống kê: {word_count} từ · {character_count} ký tự · {sentence_count} câu"
         )
 
-    if st.button("Phân tích văn bản"):
+    if st.button("Kiểm tra"):
         if not text_input.strip():
             st.warning("Bạn hãy nhập văn bản trước.")
         else:
