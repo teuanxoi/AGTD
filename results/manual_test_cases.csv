@@ -1,0 +1,3 @@
+test_id,expected_label,logreg_ai_score,logreg_prediction,linear_svc_prediction,note
+1,AI,26.39%,Human,Human,"Đoạn về công nghệ trong giáo dục"
+2,AI,2.24%,Human,Human,"Đoạn kể về buổi sáng đi học muộn"
