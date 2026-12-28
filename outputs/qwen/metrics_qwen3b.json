@@ -1,0 +1,47 @@
+{
+    "test": {
+        "model": "qwen2.5:3b",
+        "samples": 100,
+        "invalid": 0,
+        "accuracy": 0.41,
+        "precision_macro": 0.39823609226594303,
+        "recall_macro": 0.41,
+        "f1_macro": 0.39244156111625994,
+        "f1_ai": 0.49572649572649574,
+        "f1_human": 0.2891566265060241,
+        "confusion": {
+            "human_as_human": 12,
+            "human_as_ai": 38,
+            "human_invalid": 0,
+            "ai_as_human": 21,
+            "ai_as_ai": 29,
+            "ai_invalid": 0
+        },
+        "by_source": {
+            "deepseek-text": {
+                "samples": 17,
+                "correct": 11,
+                "invalid": 0,
+                "accuracy": 0.6470588235294118
+            },
+            "gemini-text": {
+                "samples": 17,
+                "correct": 10,
+                "invalid": 0,
+                "accuracy": 0.5882352941176471
+            },
+            "gpt-text": {
+                "samples": 16,
+                "correct": 8,
+                "invalid": 0,
+                "accuracy": 0.5
+            },
+            "human-text": {
+                "samples": 50,
+                "correct": 12,
+                "invalid": 0,
+                "accuracy": 0.24
+            }
+        }
+    }
+}

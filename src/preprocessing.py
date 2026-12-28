@@ -1,42 +1,39 @@
-
+import re
+import unicodedata
 import pandas as pd
+
+_WHITESPACE_RE = re.compile(r"\s+")
 
 
 def preprocess_text(text):
-    """
-    Chuẩn hóa kiểu dữ liệu của một văn bản.
-    Không thay đổi nội dung gốc.
-    """
-
-    if pd.isna(text):
+    """Chuẩn hóa Unicode NFC và gom khoảng trắng thừa."""
+    if text is None or (not isinstance(text, str) and pd.isna(text)):
         return None
-
-    return str(text)
+    normalized = unicodedata.normalize("NFC", str(text))
+    return _WHITESPACE_RE.sub(" ", normalized).strip()
 
 
 def preprocess_dataframe(
     df,
     text_col="text",
-    label_col="label"
+    label_col="label",
+    deduplicate=False,
 ):
-    """
-    Tiền xử lý DataFrame:
-    - Loại bỏ dòng thiếu text hoặc label.
-    - Chuyển text và label thành chuỗi.
-    """
-
     required_columns = {text_col, label_col}
-
     if not required_columns.issubset(df.columns):
-        raise ValueError(
-            f"DataFrame phải có các cột: {required_columns}"
-        )
+        raise ValueError(f"DataFrame phải có các cột: {required_columns}")
 
-    df = df.dropna(
-        subset=[text_col, label_col]
-    ).copy()
+    out = df.dropna(subset=[text_col, label_col]).copy()
+    out[text_col] = out[text_col].map(preprocess_text)
+    out[label_col] = out[label_col].astype(str).str.strip()
+    out = out[out[text_col].notna()].copy()
+    out = out[out[text_col] != ""].copy()
 
-    df[text_col] = df[text_col].astype(str)
-    df[label_col] = df[label_col].astype(str)
+    if deduplicate:
+        label_nunique = out.groupby(text_col)[label_col].nunique()
+        conflicting = set(label_nunique[label_nunique > 1].index)
+        if conflicting:
+            out = out[~out[text_col].isin(conflicting)].copy()
+        out = out.drop_duplicates(subset=[text_col], keep="first").copy()
 
-    return df
+    return out.reset_index(drop=True)

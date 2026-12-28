@@ -1,0 +1,18 @@
+{
+  "use_hc3": false,
+  "hc3_weight": 0.0,
+  "style_weight": 1.0,
+  "feature_dim": 100005,
+  "train_samples": 25540,
+  "label_counts": {
+    "Human": 14150,
+    "AI": 11390
+  },
+  "source_counts": {
+    "human-text": 14150,
+    "gpt-text": 5352,
+    "gemini-text": 3019,
+    "deepseek-text": 3019
+  },
+  "effective_hc3_share": 0.0
+}

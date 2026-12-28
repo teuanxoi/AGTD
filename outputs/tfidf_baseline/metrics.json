@@ -1,30 +1,280 @@
 {
+    "model_meta": {
+        "use_hc3": false,
+        "hc3_weight": 0.0,
+        "style_weight": 1.0,
+        "feature_dim": 100005,
+        "train_samples": 25540,
+        "label_counts": {
+            "Human": 14150,
+            "AI": 11390
+        },
+        "source_counts": {
+            "human-text": 14150,
+            "gpt-text": 5352,
+            "gemini-text": 3019,
+            "deepseek-text": 3019
+        },
+        "effective_hc3_share": 0.0
+    },
+    "roc_figures": {
+        "validation": "results/figures/roc_validation.png",
+        "test": "results/figures/roc_test.png"
+    },
     "validation": {
         "logreg": {
-            "accuracy": 0.9806646525679759,
-            "f1_macro": 0.9798420111704625,
-            "f1_weighted": 0.9807302670363716,
-            "roc_auc": 0.9991987507121458
+            "accuracy": 0.9830815709969789,
+            "f1_macro": 0.9823406389380909,
+            "f1_weighted": 0.9831296550833964,
+            "roc_auc": 0.999436757357932,
+            "per_class": {
+                "AI": {
+                    "precision": 0.9626307922272048,
+                    "recall": 0.9953632148377125,
+                    "f1": 0.9787234042553191,
+                    "support": 1941
+                },
+                "Human": {
+                    "precision": 0.9969574036511156,
+                    "recall": 0.9751984126984127,
+                    "f1": 0.9859578736208626,
+                    "support": 3024
+                }
+            },
+            "confusion_matrix": {
+                "labels": [
+                    "AI",
+                    "Human"
+                ],
+                "matrix": [
+                    [
+                        1932,
+                        9
+                    ],
+                    [
+                        75,
+                        2949
+                    ]
+                ]
+            },
+            "confusion_figure": "results/figures/cm_validation_logreg.png",
+            "by_source": {
+                "deepseek-text": {
+                    "samples": 647,
+                    "accuracy": 0.9938176197836167,
+                    "pred_ai": 643,
+                    "pred_human": 4
+                },
+                "gemini-text": {
+                    "samples": 647,
+                    "accuracy": 0.9922720247295209,
+                    "pred_ai": 642,
+                    "pred_human": 5
+                },
+                "gpt-text": {
+                    "samples": 647,
+                    "accuracy": 1.0,
+                    "pred_ai": 647,
+                    "pred_human": 0
+                },
+                "human-text": {
+                    "samples": 3024,
+                    "accuracy": 0.9751984126984127,
+                    "pred_ai": 75,
+                    "pred_human": 2949
+                }
+            }
         },
         "linear_svc": {
-            "accuracy": 0.9854984894259818,
-            "f1_macro": 0.9848555558605796,
-            "f1_weighted": 0.9855361981394952,
-            "roc_auc": 0.9995444310874502
+            "accuracy": 0.9867069486404834,
+            "f1_macro": 0.9861054905721371,
+            "f1_weighted": 0.9867360608412746,
+            "roc_auc": 0.9996396678197297,
+            "per_class": {
+                "AI": {
+                    "precision": 0.9708689100954294,
+                    "recall": 0.9958784131890778,
+                    "f1": 0.9832146490335707,
+                    "support": 1941
+                },
+                "Human": {
+                    "precision": 0.9973100201748487,
+                    "recall": 0.9808201058201058,
+                    "f1": 0.9889963321107036,
+                    "support": 3024
+                }
+            },
+            "confusion_matrix": {
+                "labels": [
+                    "AI",
+                    "Human"
+                ],
+                "matrix": [
+                    [
+                        1933,
+                        8
+                    ],
+                    [
+                        58,
+                        2966
+                    ]
+                ]
+            },
+            "confusion_figure": "results/figures/cm_validation_linear_svc.png",
+            "by_source": {
+                "deepseek-text": {
+                    "samples": 647,
+                    "accuracy": 1.0,
+                    "pred_ai": 647,
+                    "pred_human": 0
+                },
+                "gemini-text": {
+                    "samples": 647,
+                    "accuracy": 0.9876352395672334,
+                    "pred_ai": 639,
+                    "pred_human": 8
+                },
+                "gpt-text": {
+                    "samples": 647,
+                    "accuracy": 1.0,
+                    "pred_ai": 647,
+                    "pred_human": 0
+                },
+                "human-text": {
+                    "samples": 3024,
+                    "accuracy": 0.9808201058201058,
+                    "pred_ai": 58,
+                    "pred_human": 2966
+                }
+            }
         }
     },
     "test": {
         "logreg": {
-            "accuracy": 0.9806568607696957,
-            "f1_macro": 0.979822886164773,
-            "f1_weighted": 0.9807163713460629,
-            "roc_auc": 0.9993100570059645
+            "accuracy": 0.9856941366109209,
+            "f1_macro": 0.985042367429628,
+            "f1_weighted": 0.9857224470483322,
+            "roc_auc": 0.9994924733646544,
+            "per_class": {
+                "AI": {
+                    "precision": 0.9707955689828801,
+                    "recall": 0.9933024214322514,
+                    "f1": 0.9819200407435702,
+                    "support": 1941
+                },
+                "Human": {
+                    "precision": 0.9956331877729258,
+                    "recall": 0.9808074123097287,
+                    "f1": 0.988164694115686,
+                    "support": 3022
+                }
+            },
+            "confusion_matrix": {
+                "labels": [
+                    "AI",
+                    "Human"
+                ],
+                "matrix": [
+                    [
+                        1928,
+                        13
+                    ],
+                    [
+                        58,
+                        2964
+                    ]
+                ]
+            },
+            "confusion_figure": "results/figures/cm_test_logreg.png",
+            "by_source": {
+                "deepseek-text": {
+                    "samples": 647,
+                    "accuracy": 0.9938176197836167,
+                    "pred_ai": 643,
+                    "pred_human": 4
+                },
+                "gemini-text": {
+                    "samples": 647,
+                    "accuracy": 0.9876352395672334,
+                    "pred_ai": 639,
+                    "pred_human": 8
+                },
+                "gpt-text": {
+                    "samples": 647,
+                    "accuracy": 0.9984544049459042,
+                    "pred_ai": 646,
+                    "pred_human": 1
+                },
+                "human-text": {
+                    "samples": 3022,
+                    "accuracy": 0.9808074123097287,
+                    "pred_ai": 58,
+                    "pred_human": 2964
+                }
+            }
         },
         "linear_svc": {
-            "accuracy": 0.9854926455772718,
-            "f1_macro": 0.9848462796593696,
-            "f1_weighted": 0.9855279592274206,
-            "roc_auc": 0.9995335596660041
+            "accuracy": 0.9901269393511989,
+            "f1_macro": 0.9896698302095713,
+            "f1_weighted": 0.9901431395793983,
+            "roc_auc": 0.9994875293698862,
+            "per_class": {
+                "AI": {
+                    "precision": 0.9782608695652174,
+                    "recall": 0.9969088098918083,
+                    "f1": 0.987496810410819,
+                    "support": 1941
+                },
+                "Human": {
+                    "precision": 0.9979899497487437,
+                    "recall": 0.985771012574454,
+                    "f1": 0.9918428500083236,
+                    "support": 3022
+                }
+            },
+            "confusion_matrix": {
+                "labels": [
+                    "AI",
+                    "Human"
+                ],
+                "matrix": [
+                    [
+                        1935,
+                        6
+                    ],
+                    [
+                        43,
+                        2979
+                    ]
+                ]
+            },
+            "confusion_figure": "results/figures/cm_test_linear_svc.png",
+            "by_source": {
+                "deepseek-text": {
+                    "samples": 647,
+                    "accuracy": 0.9969088098918083,
+                    "pred_ai": 645,
+                    "pred_human": 2
+                },
+                "gemini-text": {
+                    "samples": 647,
+                    "accuracy": 0.9938176197836167,
+                    "pred_ai": 643,
+                    "pred_human": 4
+                },
+                "gpt-text": {
+                    "samples": 647,
+                    "accuracy": 1.0,
+                    "pred_ai": 647,
+                    "pred_human": 0
+                },
+                "human-text": {
+                    "samples": 3022,
+                    "accuracy": 0.985771012574454,
+                    "pred_ai": 43,
+                    "pred_human": 2979
+                }
+            }
         }
     }
 }
