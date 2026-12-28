@@ -1,0 +1,350 @@
+% Biên dịch bằng pdfLaTeX (tương thích mặc định trên Overleaf và MiKTeX/TeX Live)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage[top=2.2cm,bottom=2.2cm,left=2.2cm,right=2.2cm]{geometry}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\graphicspath{{../results/figures/}{results/figures/}{figures/}}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{nosep,leftmargin=1.5em}
+\setlist[enumerate]{nosep,leftmargin=1.5em}
+
+\title{\textbf{AGTD: Hệ thống nhận diện văn bản do AI tạo ra song ngữ Việt--Anh\\kết hợp Học máy truyền thống và Mô hình ngôn ngữ lớn cục bộ}}
+
+\author{
+  \textbf{Hoàng Nguyễn} (MSSV: 24020140)\\
+  Trường Đại học Công nghệ\\
+  \texttt{24020140@vnu.edu.vn}
+}
+
+\date{Ngày 29 tháng 12 năm 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Báo cáo này trình bày quy trình xây dựng, đánh giá và triển khai hệ thống \textbf{AGTD (AI-Generated Text Detection)} phục vụ bài toán phân loại nhị phân văn bản do con người viết (\texttt{Human}) và văn bản do AI tạo ra (\texttt{AI}) trên dữ liệu song ngữ Việt--Anh. Hệ thống kết hợp hai mô hình học máy có giám sát (\textbf{Logistic Regression} và \textbf{LinearSVC}) trên không gian đặc trưng \texttt{FeatureUnion} gồm 100.005 chiều (Word TF-IDF 1--2 gram, Character TF-IDF 3--5 gram theo \texttt{char\_wb} và 5 đặc trưng văn phong) với mô hình ngôn ngữ lớn cục bộ \textbf{Qwen 2.5 3B} chạy \textit{zero-shot} qua Ollama. Thực nghiệm ablation trên 6 cấu hình (\texttt{C1}--\texttt{C6}) cho thấy việc trộn thêm dữ liệu đa chủ đề \texttt{HC3} làm suy giảm hiệu năng trên tập kiểm thử \texttt{FAIDSet}, do đó mô hình chốt lựa chọn cấu hình thuần \texttt{FAIDSet} (\texttt{NO\_HC3}, 25.540 mẫu huấn luyện). Trên tập \texttt{Test} gồm 4.963 mẫu, \textbf{LinearSVC} đạt Accuracy \textbf{99,01\%}, Macro-F1 \textbf{0,9897} và ROC-AUC \textbf{0,9995}; \textbf{Logistic Regression} đạt Accuracy \textbf{98,57\%}, Macro-F1 \textbf{0,9850} và ROC-AUC \textbf{0,9995}. Ngược lại, \texttt{qwen2.5:3b} ở chế độ \textit{zero-shot} trên 100 mẫu cân bằng đạt Accuracy 41,00\% (Macro-F1 0,3924), do thiên lệch gắn nhãn nhầm 38/50 văn bản học thuật của người viết thành \texttt{AI}. Trên bộ kiểm thử ngoài miền gồm 24 mẫu, \textbf{LinearSVC} đạt 91,67\% ở văn bản học thuật nhưng giảm còn 50,00\% (Macro-F1 0,3333) ở văn bản đời thường. Toàn bộ hệ thống được đóng gói thành ứng dụng web Streamlit 1 trang với cơ chế biểu quyết đồng thuận 3 mô hình ngang hàng và trực quan hóa đóng góp từ khóa.
+
+\medskip
+\noindent\textbf{Mã nguồn dự án:} \url{https://github.com/teuanxoi/AGTD}
+\end{abstract}
+
+\section{Đặt vấn đề và mục tiêu}
+
+Sự phổ biến nhanh chóng của các mô hình ngôn ngữ lớn (LLM) như GPT, Gemini và DeepSeek giúp việc tạo lập văn bản học thuật và nội dung đời thường trở nên thuận tiện, đồng thời đặt ra thách thức lớn trong kiểm chứng tính nguyên bản của văn bản song ngữ Việt--Anh. Các bộ phát hiện dựa riêng vào một đặc trưng đơn lẻ thường nhạy cảm với chủ đề, trong khi việc chỉ sử dụng một LLM cỡ nhỏ để tự phân loại dễ gặp thiên lệch văn phong.
+
+Đồ án hướng tới các mục tiêu cụ thể sau:
+\begin{enumerate}
+  \item Xây dựng pipeline huấn luyện và đánh giá tái lập được trên bộ dữ liệu song ngữ Việt--Anh \texttt{FAIDSet}, đảm bảo tiền xử lý chuẩn hóa và không rò rỉ dữ liệu giữa \texttt{Train}, \texttt{Validation} và \texttt{Test}.
+  \item So sánh và kiểm chứng định lượng qua thực nghiệm \textit{ablation} giữa việc bổ sung đặc trưng hình thái ký tự, đặc trưng văn phong (\texttt{StylometricFeatures}) và việc mở rộng dữ liệu đa chủ đề \texttt{HC3}.
+  \item Đối chiếu hiệu năng giữa hai mô hình học máy có giám sát (\texttt{Logistic Regression}, \texttt{LinearSVC}) và LLM chạy cục bộ (\texttt{Qwen 2.5 1.5B} trong thí nghiệm sơ bộ và \texttt{Qwen 2.5 3B} trong hệ thống chính).
+  \item Đánh giá khả năng tổng quát hóa ngoài miền (\textit{out-of-domain} --- OOD) theo hai trục ngôn ngữ (Việt/Anh) và phong cách (Học thuật/Đời thường), đồng thời triển khai giao diện web 1 trang minh bạch, có giải thích kết quả.
+\end{enumerate}
+
+\section{Dữ liệu và tiền xử lý}
+
+\subsection{Nguồn dữ liệu chính (\texttt{FAIDSet})}
+
+Nguồn dữ liệu chính là \texttt{FAIDSet} (\url{https://huggingface.co/datasets/ngocminhta/FAIDSet}), gồm văn bản học thuật song ngữ Việt--Anh được gán nhãn nhị phân:
+\begin{itemize}
+  \item \textbf{\texttt{Human}:} lấy từ nguồn \texttt{human-text}.
+  \item \textbf{\texttt{AI}:} hợp nhất từ ba nguồn sinh văn bản \texttt{gpt-text}, \texttt{gemini-text} và \texttt{deepseek-text}.
+\end{itemize}
+
+Toàn bộ dữ liệu được chuẩn hóa kiểu dữ liệu, làm sạch khoảng trắng và loại bỏ trùng lặp chéo giữa ba tập \texttt{Train}, \texttt{Validation} và \texttt{Test}. Phân bố mẫu của mô hình chốt (\texttt{NO\_HC3}) được tổng hợp ở Bảng~\ref{tab:dataset}.
+
+\begin{table}[H]
+\centering
+\caption{Phân bố dữ liệu \texttt{FAIDSet} sau tiền xử lý và lọc trùng lặp (cấu hình chốt \texttt{NO\_HC3}).}
+\label{tab:dataset}
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{\texttt{human-text}} & \textbf{\texttt{gpt-text}} & \textbf{\texttt{gemini-text}} & \textbf{\texttt{deepseek-text}} & \textbf{Tổng cộng} \\
+\midrule
+Train & 14.150 & 5.352 & 3.019 & 3.019 & \textbf{25.540} \\
+Validation & 3.024 & 647 & 647 & 647 & \textbf{4.965} \\
+Test & 3.022 & 647 & 647 & 647 & \textbf{4.963} \\
+\midrule
+\textbf{Tỷ lệ \texttt{Human}/\texttt{AI} ở Train} & 14.150 & \multicolumn{3}{c}{11.390 (\texttt{AI})} & 25.540 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Dữ liệu mở rộng thử nghiệm (\texttt{HC3})}
+
+Nhằm khảo sát giả thuyết liệu việc bổ sung văn bản đa chủ đề đời thường có cải thiện khả năng tổng quát hóa hay không, script \texttt{fetch\_general\_data.py} lấy mẫu vòng tròn (\textit{round-robin}) theo nguồn từ bộ \texttt{Hello-SimpleAI/HC3} (\url{https://huggingface.co/datasets/Hello-SimpleAI/HC3}). Chỉ các đoạn văn có độ dài từ 30 đến 250 từ và không trùng với \texttt{Train}, \texttt{Validation} hoặc \texttt{Test} mới được giữ lại. Tổng cộng 3.000 mẫu (\texttt{1.500 AI} + \texttt{1.500 Human}, nhãn nguồn \texttt{hc3-general}) được thêm vào tập \texttt{Train} (tăng từ 25.540 lên 28.540 mẫu) để kiểm tra trong các cấu hình ablation \texttt{C4}--\texttt{C6}. Dữ liệu \texttt{HC3} \textbf{không} được đưa vào mô hình chốt (\texttt{use\_hc3 = false}, \texttt{effective\_hc3\_share = 0,0}).
+
+\section{Phương pháp và kiến trúc hệ thống}
+
+\subsection{Trích xuất đặc trưng (\texttt{FeatureUnion} --- 100.005 chiều)}
+
+Mô hình học máy kết hợp ba nhóm đặc trưng thông qua \texttt{FeatureUnion}:
+\begin{enumerate}
+  \item \textbf{Word TF-IDF (\texttt{word\_tfidf}, 50.000 chiều):} sử dụng \texttt{ngram\_range=(1, 2)} nhằm nắm bắt từ khóa, cụm chuyển ý và mẫu diễn đạt đặc trưng.
+  \item \textbf{Character TF-IDF (\texttt{char\_tfidf}, 50.000 chiều):} sử dụng \texttt{char\_wb} với \texttt{ngram\_range=(3, 5)} để nhận diện hình thái từ, cấu trúc hậu tố và cách dùng dấu câu ít phụ thuộc chủ đề.
+  \item \textbf{Đặc trưng văn phong (\texttt{StylometricFeatures}, 5 chiều):} chuẩn hóa bằng \texttt{StandardScaler}, gồm độ dài từ trung bình, độ dài câu trung bình, độ lệch chuẩn độ dài câu, độ đa dạng từ vựng (TTR) và mật độ dấu phẩy.
+\end{enumerate}
+
+Tổng số chiều đặc trưng là $50.000 + 50.000 + 5 = 100.005$. Ở mô hình chốt lưu trong \texttt{models/tfidf\_baseline/model\_meta.json}, trọng số văn phong được đặt là \texttt{style\_weight = 1,0} (trong khi nhóm cấu hình \texttt{C3}--\texttt{C6} của thực nghiệm ablation đặt \texttt{style\_weight = 0,3}).
+
+\subsection{Các mô hình phân loại}
+
+\begin{itemize}
+  \item \textbf{Logistic Regression:} huấn luyện tuyến tính trên vector 100.005 chiều, cung cấp xác suất dự đoán $P(\texttt{AI}\mid x)$ và cho phép giải thích đóng góp trực tiếp của từng từ/cụm từ thuộc khối \texttt{word\_tfidf} theo tích $\text{tfidf} \times \text{weight} \times \text{coef}$.
+  \item \textbf{LinearSVC:} bộ phân loại máy vector hỗ trợ tuyến tính, trả về điểm biên quyết định (\textit{decision function}); hệ thống căn chỉnh chiều sao cho giá trị dương nghiêng về \texttt{AI} và giá trị âm nghiêng về \texttt{Human}.
+  \item \textbf{Qwen 2.5 3B (\texttt{qwen2.5:3b} qua Ollama):} mô hình ngôn ngữ lớn chạy cục bộ ở chế độ \textit{zero-shot}, thiết lập suy luận xác định (\texttt{temperature = 0}, \texttt{seed = 42}) với đầu ra ràng buộc theo JSON schema gồm nhãn \texttt{AI}/\texttt{Human} và lời giải thích ngắn bằng tiếng Việt.
+\end{itemize}
+
+\subsection{Cơ chế biểu quyết đồng thuận 3 mô hình}
+
+Trên ứng dụng web, hai mô hình ML cùng chia sẻ biểu diễn TF-IDF và văn phong nên có xu hướng đồng thuận rất cao. Do đó, hệ thống giữ \textbf{Qwen 2.5 3B ngang hàng} trong cơ chế biểu quyết 3 phiếu (\texttt{Logistic Regression}, \texttt{LinearSVC}, \texttt{Qwen 2.5 3B}) để bổ sung góc nhìn ngữ nghĩa độc lập mang tính phản biện. Khi kết quả chia thành \texttt{2/3}, giao diện nhắc người dùng kiểm tra kỹ phần tô sáng từ khóa, chỉ số văn phong và lời giải thích thay vì phụ thuộc hoàn toàn vào một nhãn duy nhất. Người dùng vẫn có thể tắt tùy chọn chạy Qwen ở thanh bên trái khi muốn suy luận nhanh không cần bật Ollama.
+
+\section{Kết quả thực nghiệm}
+
+\subsection{Hiệu năng mô hình chốt (\texttt{NO\_HC3})}
+
+Bảng~\ref{tab:main_metrics} trình bày kết quả đánh giá chi tiết của mô hình chốt trên cả hai tập \texttt{Validation} (4.965 mẫu) và \texttt{Test} (4.963 mẫu).
+
+\begin{table}[H]
+\centering
+\caption{Hiệu năng tổng thể của mô hình chốt (\texttt{NO\_HC3}, \texttt{feature\_dim = 100.005}, \texttt{style\_weight = 1,0}).}
+\label{tab:main_metrics}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{Mô hình} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Weighted-F1} & \textbf{ROC-AUC} \\
+\midrule
+Validation (4.965) & Logistic Regression & 98,31\% & 0,9823 & 0,9831 & 0,9994 \\
+Validation (4.965) & LinearSVC & 98,67\% & 0,9861 & 0,9867 & 0,9996 \\
+\midrule
+Test (4.963) & Logistic Regression & 98,57\% & 0,9850 & 0,9857 & 0,9995 \\
+Test (4.963) & \textbf{LinearSVC} & \textbf{99,01\%} & \textbf{0,9897} & \textbf{0,9901} & \textbf{0,9995} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Xét chi tiết từng lớp trên tập \texttt{Test}:
+\begin{itemize}
+  \item \textbf{Logistic Regression:} lớp \texttt{AI} đạt Precision 0,9708, Recall 0,9933, F1 0,9819 (1.941 mẫu); lớp \texttt{Human} đạt Precision 0,9956, Recall 0,9808, F1 0,9882 (3.022 mẫu).
+  \item \textbf{LinearSVC:} lớp \texttt{AI} đạt Precision 0,9783, Recall 0,9969, F1 0,9875 (1.941 mẫu); lớp \texttt{Human} đạt Precision 0,9980, Recall 0,9858, F1 0,9918 (3.022 mẫu).
+\end{itemize}
+
+Trên tập \texttt{Test}, \textbf{LinearSVC} giảm số mẫu dự đoán nhầm từ 71 lỗi (13 \texttt{AI}$\rightarrow$\texttt{Human}, 58 \texttt{Human}$\rightarrow$\texttt{AI} ở Logistic Regression) xuống còn 49 lỗi (6 \texttt{AI}$\rightarrow$\texttt{Human}, 43 \texttt{Human}$\rightarrow$\texttt{AI}). Bảng~\ref{tab:by_source} cho thấy độ chính xác theo từng nguồn dữ liệu.
+
+\begin{table}[H]
+\centering
+\caption{Độ chính xác theo từng nguồn trên tập \texttt{Test} (4.963 mẫu).}
+\label{tab:by_source}
+\begin{tabular}{lrcc}
+\toprule
+\textbf{Nguồn dữ liệu} & \textbf{Số mẫu} & \textbf{Logistic Regression} & \textbf{LinearSVC} \\
+\midrule
+\texttt{gpt-text} & 647 & 99,85\% (646/647) & \textbf{100,00\% (647/647)} \\
+\texttt{deepseek-text} & 647 & 99,38\% (643/647) & \textbf{99,69\% (645/647)} \\
+\texttt{gemini-text} & 647 & 98,76\% (639/647) & \textbf{99,38\% (643/647)} \\
+\texttt{human-text} & 3.022 & 98,08\% (2.964/3.022) & \textbf{98,58\% (2.979/3.022)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trên tập \texttt{Validation}, kết quả theo nguồn cũng nhất quán: \texttt{Logistic Regression} đạt 100,00\% (\texttt{gpt-text}), 99,38\% (\texttt{deepseek-text}), 99,23\% (\texttt{gemini-text}), 97,52\% (\texttt{human-text}); \texttt{LinearSVC} đạt 100,00\% (\texttt{gpt-text} và \texttt{deepseek-text}), 98,76\% (\texttt{gemini-text}), 98,08\% (\texttt{human-text}). Ma trận nhầm lẫn và đường cong ROC được minh họa trong Hình~\ref{fig:cm_val}, Hình~\ref{fig:cm_test} và Hình~\ref{fig:roc}.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{cm_validation_logreg.png}
+  \caption{Logistic Regression (Validation)}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{cm_validation_linear_svc.png}
+  \caption{LinearSVC (Validation)}
+\end{subfigure}
+\caption{Ma trận nhầm lẫn trên tập \texttt{Validation} (4.965 mẫu).}
+\label{fig:cm_val}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{cm_test_logreg.png}
+  \caption{Logistic Regression (Test)}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{cm_test_linear_svc.png}
+  \caption{LinearSVC (Test)}
+\end{subfigure}
+\caption{Ma trận nhầm lẫn trên tập \texttt{Test} (4.963 mẫu).}
+\label{fig:cm_test}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{roc_validation.png}
+  \caption{Đường cong ROC (Validation)}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{roc_test.png}
+  \caption{Đường cong ROC (Test)}
+\end{subfigure}
+\caption{Đường cong ROC của Logistic Regression và LinearSVC trên hai tập đánh giá.}
+\label{fig:roc}
+\end{figure}
+
+\subsection{Thực nghiệm Ablation (\texttt{C1}--\texttt{C6})}
+
+Sáu cấu hình được đánh giá đồng nhất trên cùng tập \texttt{Test} (4.963 mẫu) và tập con \texttt{test\_gpt\_human} (3.669 mẫu gồm 647 \texttt{gpt-text} và 3.022 \texttt{human-text}). Lưu ý rằng trong ablation, các cấu hình \texttt{C3}--\texttt{C6} đặt \texttt{style\_weight = 0,3}, khác với giá trị \texttt{1,0} của mô hình chốt tại Bảng~\ref{tab:main_metrics}.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Kết quả thực nghiệm ablation trên tập \texttt{Test} (4.963 mẫu) và \texttt{test\_gpt\_human} (3.669 mẫu).}
+\label{tab:ablation}
+\begin{tabular}{lrrcrcr}
+\toprule
+\multirow{2}{*}{\textbf{Cấu hình}} & \multirow{2}{*}{\textbf{Chiều}} & \multirow{2}{*}{\textbf{Train}} & \multicolumn{2}{c}{\textbf{Test (Acc / Macro-F1)}} & \multicolumn{2}{c}{\textbf{GPT--Human (Acc / Macro-F1)}} \\
+\cmidrule(lr){4-5} \cmidrule(lr){6-7}
+& & & \textbf{LogReg} & \textbf{LinearSVC} & \textbf{LogReg} & \textbf{LinearSVC} \\
+\midrule
+\texttt{C1\_word} & 50.000 & 25.540 & 98,61\% / 0,9855 & 98,83\% / 0,9878 & 98,39\% / 0,9732 & 98,61\% / 0,9768 \\
+\texttt{C2\_word\_char} & 100.000 & 25.540 & \textbf{98,71\% / 0,9865} & 98,99\% / 0,9895 & \textbf{98,47\% / 0,9746} & 98,80\% / 0,9799 \\
+\texttt{C3\_word\_char\_style} & 100.005 & 25.540 & 98,59\% / 0,9853 & \textbf{99,03\% / 0,9899} & 98,42\% / 0,9737 & \textbf{98,86\% / 0,9808} \\
+\texttt{C4\_hc3\_w1} ($w{=}1$) & 100.005 & 28.540 & 98,19\% / 0,9811 & 98,55\% / 0,9848 & 97,87\% / 0,9650 & 98,28\% / 0,9715 \\
+\texttt{C5\_hc3\_w2} ($w{=}2$) & 100.005 & 28.540 & 97,99\% / 0,9790 & 98,59\% / 0,9853 & 97,63\% / 0,9612 & 98,34\% / 0,9724 \\
+\texttt{C6\_hc3\_w4} ($w{=}4$) & 100.005 & 28.540 & 97,82\% / 0,9773 & 98,55\% / 0,9848 & 97,41\% / 0,9578 & 98,28\% / 0,9715 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Từ Bảng~\ref{tab:ablation} và Hình~\ref{fig:ablation}, có hai kết luận chính:
+\begin{itemize}
+  \item Bổ sung \texttt{char\_tfidf} (\texttt{C2}) và \texttt{StylometricFeatures} (\texttt{C3}) giúp \textbf{LinearSVC} cải thiện đều đặn từ 98,83\% (Macro-F1 0,9878) lên \textbf{99,03\%} (Macro-F1 \textbf{0,9899}), và trên cặp \texttt{GPT--Human} tăng từ 98,61\% lên 98,86\%.
+  \item Thêm 3.000 mẫu \texttt{HC3} (\texttt{C4}--\texttt{C6}) với trọng số từ 1,0 đến 4,0 khiến hiệu năng giảm rõ rệt trên cả hai mô hình: \texttt{Logistic Regression} tụt đơn điệu từ 98,59\% xuống 97,82\% (Macro-F1 từ 0,9853 xuống 0,9773), còn \texttt{LinearSVC} giảm từ 99,03\% xuống mức 98,55\%--98,59\%. Đây là cơ sở thực nghiệm trực tiếp để chốt cấu hình \texttt{NO\_HC3}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{ablation_test_f1.png}
+\caption{So sánh Macro-F1 trên tập \texttt{Test} giữa 6 cấu hình ablation (\texttt{C1}--\texttt{C6}).}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{Thực nghiệm LLM cục bộ (Qwen 2.5 1.5B và Qwen 2.5 3B)}
+
+Hệ thống ghi nhận hai lượt đánh giá độc lập với họ mô hình Qwen qua Ollama:
+\begin{enumerate}
+  \item \textbf{Thí nghiệm sơ bộ với \texttt{qwen2.5:1.5b} (Q4\_K\_M, Ollama 0.18.3):} chạy trên 100 mẫu cân bằng của tập \texttt{Test} gồm 50 \texttt{human-text} và 50 \texttt{gpt-text} (seed 42, \texttt{temperature = 0}, \texttt{num\_ctx = 8192}, \texttt{num\_predict = 48}, giới hạn 2.400 byte UTF-8 lấy đầu--cuối). Chế độ \textit{few-shot} sử dụng 4 ví dụ từ tập \texttt{Train} (2 \texttt{Human}, 2 \texttt{AI}, tối đa 600 byte mỗi ví dụ). Cả 200 lượt gọi đều trả về JSON hợp lệ.
+  \item \textbf{Đánh giá mô hình tích hợp \texttt{qwen2.5:3b} (\textit{zero-shot}):} chạy trên 100 mẫu cân bằng bao quát cả 4 nguồn của \texttt{FAIDSet} (\texttt{human-text}: 50; \texttt{deepseek-text}: 17; \texttt{gemini-text}: 17; \texttt{gpt-text}: 16), đạt 100/100 phản hồi hợp lệ (0 lỗi).
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Tổng hợp kết quả đánh giá các mô hình \texttt{Qwen 2.5} trên 100 mẫu cân bằng của tập \texttt{Test}.}
+\label{tab:qwen}
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Mô hình \& chế độ} & \textbf{Phạm vi nguồn} & \textbf{Đúng} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{F1 (\texttt{AI})} & \textbf{F1 (\texttt{Human})} \\
+\midrule
+\texttt{qwen2.5:1.5b} (Zero-shot) & Human + GPT & 51/100 & 51,00\% & 0,4650 & 0,6202 & 0,3099 \\
+\texttt{qwen2.5:1.5b} (Few-shot, 4 ví dụ) & Human + GPT & 60/100 & 60,00\% & 0,5544 & 0,6970 & 0,4118 \\
+\texttt{qwen2.5:3b} (Zero-shot, hệ thống) & Đủ 4 nguồn & 41/100 & 41,00\% & 0,3924 & 0,4957 & 0,2892 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trong thí nghiệm \texttt{1.5B}, \textit{few-shot} cải thiện +9 điểm phần trăm Accuracy và +0,0894 Macro-F1 so với \textit{zero-shot}, nhưng vẫn gắn nhãn nhầm 36/50 văn bản \texttt{Human} thành \texttt{AI}. Đối với \texttt{qwen2.5:3b} trên đủ 4 nguồn, ma trận nhầm lẫn gồm \texttt{AI}$\rightarrow$\texttt{AI}: 29, \texttt{AI}$\rightarrow$\texttt{Human}: 21, \texttt{Human}$\rightarrow$\texttt{Human}: 12 và \texttt{Human}$\rightarrow$\texttt{AI}: 38; độ chính xác theo từng nguồn là \texttt{deepseek-text} 11/17 (64,71\%), \texttt{gemini-text} 10/17 (58,82\%), \texttt{gpt-text} 8/16 (50,00\%) và \texttt{human-text} 12/50 (24,00\%). Điều này cho thấy các mô hình Qwen cỡ nhỏ khi chưa tinh chỉnh (\textit{fine-tune}) cho bài toán phát hiện AI thường bị thiên lệch dự đoán \texttt{AI} trước văn bản học thuật trang trọng của con người.
+
+\subsection{Đánh giá ngoài miền (OOD) trên 24 mẫu thủ công}
+
+Để kiểm tra khả năng thích nghi ngoài phân bố \texttt{FAIDSet}, cả ba mô hình của hệ thống được chấm trên bộ \texttt{results/manual\_test\_cases.csv} gồm 24 mẫu (0 lỗi), chia đều cho 4 nhóm con: \texttt{en\_academic}, \texttt{vi\_academic}, \texttt{en\_casual} và \texttt{vi\_casual} (6 mẫu/nhóm). Kết quả được trình bày tại Bảng~\ref{tab:ood} và Hình~\ref{fig:ood}.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả kiểm thử ngoài miền trên 24 mẫu (\textit{Accuracy} và \textit{Macro-F1}).}
+\label{tab:ood}
+\begin{tabular}{lrccc}
+\toprule
+\textbf{Phân nhóm} & \textbf{Số mẫu} & \textbf{Logistic Regression} & \textbf{LinearSVC} & \textbf{Qwen 2.5 3B} \\
+\midrule
+\textbf{Tổng thể} & 24 & 16/24 (66,67\% / 0,6250) & \textbf{17/24 (70,83\% / 0,6812)} & 11/24 (45,83\% / 0,4338) \\
+\midrule
+Học thuật (\texttt{academic}) & 12 & 10/12 (83,33\% / 0,8286) & \textbf{11/12 (91,67\% / 0,9161)} & 5/12 (41,67\% / 0,4126) \\
+Đời thường (\texttt{casual}) & 12 & 6/12 (50,00\% / 0,3333) & 6/12 (50,00\% / 0,3333) & 6/12 (\textbf{50,00\% / 0,4375}) \\
+\midrule
+Tiếng Anh (\texttt{en}) & 12 & 8/12 (66,67\% / 0,6250) & \textbf{9/12 (75,00\% / 0,7333)} & 4/12 (33,33\% / 0,3333) \\
+Tiếng Việt (\texttt{vi}) & 12 & 8/12 (66,67\% / 0,6250) & 8/12 (66,67\% / 0,6250) & 7/12 (58,33\% / 0,4958) \\
+\midrule
+\texttt{en\_academic} & 6 & 5/6 (83,33\% / 0,8286) & \textbf{6/6 (100,00\% / 1,0000)} & 1/6 (16,67\% / 0,1429) \\
+\texttt{vi\_academic} & 6 & \textbf{5/6 (83,33\% / 0,8286)} & \textbf{5/6 (83,33\% / 0,8286)} & 4/6 (66,67\% / 0,6250) \\
+\texttt{en\_casual} & 6 & 3/6 (50,00\% / 0,3333) & 3/6 (50,00\% / 0,3333) & 3/6 (\textbf{50,00\% / 0,4857}) \\
+\texttt{vi\_casual} & 6 & 3/6 (50,00\% / 0,3333) & 3/6 (50,00\% / 0,3333) & 3/6 (50,00\% / 0,3333) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trên nhóm học thuật ngoài miền, \textbf{LinearSVC} giữ hiệu năng rất mạnh (11/12 mẫu, đạt 6/6 ở \texttt{en\_academic} và 5/6 ở \texttt{vi\_academic}). Tuy nhiên, trên nhóm đời thường (\texttt{en\_casual} và \texttt{vi\_casual}), cả hai mô hình ML đều dừng ở Accuracy 50,00\% và Macro-F1 đúng 0,3333 --- chỉ dấu toán học cho thấy toàn bộ mẫu trong nhóm bị dự đoán sụp về một nhãn duy nhất. Đáng chú ý, trên \texttt{en\_casual} và tổng thể \texttt{casual}, \texttt{Qwen 2.5 3B} không bị sụp một nhãn (Macro-F1 đạt 0,4857 ở \texttt{en\_casual} và 0,4375 ở \texttt{casual}), qua đó thể hiện giá trị bổ trợ phản biện về ngữ nghĩa khi đặt cạnh hai mô hình ML.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{ood_comparison.png}
+\caption{So sánh hiệu năng của 3 mô hình trên bộ kiểm thử ngoài miền (24 mẫu).}
+\label{fig:ood}
+\end{figure}
+
+\section{Triển khai ứng dụng Web (Streamlit)}
+
+Giao diện web \textbf{AI-Generated Text Detector} (\texttt{app/app.py}) được thiết kế tối giản trên một trang duy nhất để thuận tiện trình diễn và kiểm tra trực tiếp:
+\begin{itemize}
+  \item \textbf{Đầu vào:} cho phép dán văn bản tiếng Việt/Anh, tải tệp \texttt{.txt} (UTF-8), chọn nhanh hai nút mẫu (\textit{Ví dụ học thuật} và \textit{Ví dụ đời thường}) hoặc xóa nội dung. Hệ thống hiển thị số từ, số ký tự, số câu và cảnh báo khi văn bản dưới 100 ký tự hoặc dưới 30 từ.
+  \item \textbf{Bảng kết quả đồng thuận:} tổng hợp phiếu bầu ngang hàng từ 3 mô hình (\texttt{Logistic Regression}, \texttt{LinearSVC}, \texttt{Qwen 2.5 3B}), kèm thanh xác suất \texttt{AI} của \texttt{Logistic Regression}, điểm biên quyết định của \texttt{LinearSVC} và lý do giải thích tiếng Việt của \texttt{Qwen 2.5 3B}.
+  \item \textbf{Giải thích đặc trưng:} tô sáng trực tiếp từng từ trong văn bản theo đóng góp log-odds từ khối \texttt{word\_tfidf} của \texttt{Logistic Regression} (màu đỏ nghiêng về \texttt{AI}, màu xanh lá nghiêng về \texttt{Human}), kèm bảng top cụm từ 1--2 gram và 5 chỉ số văn phong (\texttt{StylometricFeatures}).
+  \item \textbf{Cảnh báo phạm vi:} hiển thị lưu ý rõ rằng mô hình ML mạnh trên văn bản học thuật nhưng có thể bỏ lọt văn bản AI đời thường, và kết quả không phải bằng chứng tuyệt đối về tác giả.
+\end{itemize}
+
+\section{Thảo luận và hạn chế}
+
+\begin{itemize}
+  \item \textbf{Lệch miền học thuật so với đời thường (\textit{Domain Shift}):} Vì dữ liệu huấn luyện \texttt{FAIDSet} tập trung vào văn phong học thuật, mô hình ML học rất tốt đặc trưng từ vựng và cấu trúc câu của bài nghiên cứu (99,01\% trên \texttt{Test}, 91,67\% trên \texttt{academic} OOD), nhưng suy giảm mạnh trên văn bản giao tiếp tự nhiên (50,00\%, Macro-F1 0,3333).
+  \item \textbf{Đánh đổi khi bổ sung \texttt{HC3}:} Thực nghiệm \texttt{C4}--\texttt{C6} cho thấy việc trộn 3.000 mẫu \texttt{HC3} vào tập huấn luyện kéo tụt kết quả \texttt{FAIDSet Test} ở mọi trọng số đã thử, do đó \texttt{NO\_HC3} là lựa chọn hợp lý nhất cho bài toán học thuật song ngữ hiện tại.
+  \item \textbf{Thiên lệch của LLM \textit{zero-shot} cỡ nhỏ:} Cả \texttt{qwen2.5:1.5b} lẫn \texttt{qwen2.5:3b} đều gắn nhãn nhầm nhiều bài học thuật do con người viết thành \texttt{AI}. Việc giữ \texttt{Qwen 2.5 3B} trong hệ thống chủ yếu nhằm cung cấp góc nhìn ngữ nghĩa đối lập và giải thích tiếng Việt dễ đọc khi trình diễn.
+  \item \textbf{Sai khác tham số nhỏ giữa pipeline chính và ablation:} Mô hình chốt lưu với \texttt{style\_weight = 1,0}, trong khi \texttt{C3}--\texttt{C6} trong script ablation chạy ở \texttt{style\_weight = 0,3}. Dù chênh lệch trên tập \texttt{Test} rất nhỏ (LinearSVC 99,01\% so với 99,03\%), việc đồng nhất tham số này nên được hoàn thiện trong các phiên bản sau.
+  \item \textbf{Hướng phát triển:} mở rộng tập dữ liệu đời thường tiếng Việt và tiếng Anh có kiểm soát chất lượng, tinh chỉnh mô hình transformer đa ngôn ngữ hoặc áp dụng LoRA cho Qwen trên tập phát hiện AI, và mở rộng bộ kiểm thử ngoài miền vượt mức 24 mẫu hiện tại.
+\end{itemize}
+
+\section{Kết luận}
+
+Đồ án đã hoàn thiện toàn bộ pipeline \textbf{AGTD} từ tiền xử lý, trích xuất đặc trưng 100.005 chiều, huấn luyện mô hình học máy, thực nghiệm ablation (\texttt{C1}--\texttt{C6}), đối chiếu với \texttt{Qwen 2.5} (\texttt{1.5B} và \texttt{3B}) qua Ollama, kiểm thử ngoài miền (OOD) đến triển khai ứng dụng web Streamlit 1 trang biểu quyết đồng thuận 3 mô hình. Cấu hình chốt \texttt{NO\_HC3} với \textbf{LinearSVC} đạt \textbf{99,01\%} Accuracy (\textbf{0,9897} Macro-F1, \textbf{0,9995} ROC-AUC) trên tập \texttt{FAIDSet Test} và \textbf{91,67\%} trên nhóm học thuật ngoài miền, đồng thời chỉ ra rõ giới hạn trên văn bản đời thường cũng như thiên lệch của LLM \textit{zero-shot} cỡ nhỏ để định hướng cải tiến thực tiễn.
+
+\begin{thebibliography}{9}
+\bibitem{faidset} FAIDSet Dataset (Vietnamese--English AI-generated academic text dataset), Hugging Face: \url{https://huggingface.co/datasets/ngocminhta/FAIDSet}.
+\bibitem{hc3} Hello-SimpleAI/HC3 (Human ChatGPT Comparison Corpus), Hugging Face: \url{https://huggingface.co/datasets/Hello-SimpleAI/HC3}.
+\bibitem{qwen} Qwen2.5 Models (\texttt{qwen2.5:1.5b}, \texttt{qwen2.5:3b}) via Ollama Library: \url{https://ollama.com/library/qwen2.5}.
+\bibitem{ollama} Ollama Local LLM Runtime: \url{https://ollama.com}.
+\bibitem{repo} Kho mã nguồn dự án AGTD: \url{https://github.com/teuanxoi/AGTD}.
+\end{thebibliography}
+
+\end{document}
