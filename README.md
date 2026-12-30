@@ -17,6 +17,7 @@ AGTD/
 │  └── processed/            # train.csv, validation.csv, test.csv (ignored trên Git)
 ├── experiments/
 │  └── qwen/              # Tài liệu và thực nghiệm zero-shot/few-shot với Qwen
+│  └── finetune_qwen/              # Tài liệu và thực nghiệm finetune với Qwen
 ├── models/
 │  └── tfidf_baseline/         # tfidf_vectorizer.joblib, logreg.joblib, linear_svc.joblib, model_meta.json
 ├── notebooks/
@@ -45,6 +46,7 @@ AGTD/
 │  ├── preprocessing.py         # Làm sạch và chuẩn hóa kiểu dữ liệu văn bản
 │  ├── features.py           # Trích xuất đặc trưng văn phong
 │  ├── train_ml.py           # Huấn luyện TF-IDF + Style + ML models
+│  ├── finetune_qwen_detector.py         # Module gọi finetune Qwen
 │  ├── evaluate.py           # Đánh giá Accuracy, F1, ROC-AUC và vẽ Confusion Matrix/ROC
 │  ├── inference.py           # Module suy luận cho Logistic Regression & LinearSVC
 │  ├── qwen_detector.py         # Module gọi API Ollama (Qwen 2.5 3B) kèm giải thích tiếng Việt
