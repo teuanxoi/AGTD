@@ -103,12 +103,15 @@ pip install -r requirements.txt
 ```
 
 ### Bước 4: Cài đặt Ollama và tải mô hình Qwen 2.5 3B
-1. Tải và cài đặt Ollama từ [https://ollama.com](https://ollama.com).
-2. Tải mô hình `qwen2.5:3b` về máy:
-  ```bash
-  ollama pull qwen2.5:3b
-  ```
-  *(Đảm bảo dịch vụ Ollama đang chạy tại `http://localhost:11434` trước khi bật phân tích bằng Qwen).*
+1. Tải và cài đặt **Ollama** từ [https://ollama.com](https://ollama.com).
+2. Mở Terminal và tải mô hình `qwen2.5:3b` về máy:
+   ```bash
+   ollama pull qwen2.5:3b
+   ```
+   ```bash
+   ollama run qwen2.5:3b
+   ```
+   *(Đảm bảo dịch vụ Ollama đang chạy tại `http://localhost:11434` trước khi sử dụng chức năng phân tích bằng Qwen).*
 
 ---
 
