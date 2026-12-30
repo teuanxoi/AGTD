@@ -1,4 +1,4 @@
-% Biên dịch bằng pdfLaTeX (tương thích mặc định trên Overleaf và MiKTeX/TeX Live)
+
 \documentclass[11pt,a4paper]{article}
 
 \usepackage[utf8]{inputenc}
@@ -24,14 +24,15 @@
 \setlist[itemize]{nosep,leftmargin=1.5em}
 \setlist[enumerate]{nosep,leftmargin=1.5em}
 
-\title{\textbf{AGTD: Hệ thống nhận diện văn bản do AI tạo ra song ngữ Việt--Anh\\kết hợp Học máy truyền thống và Mô hình ngôn ngữ lớn cục bộ}}
+\title{\textbf{AGTD: Hệ thống nhận diện văn bản do AI tạo ra song ngữ Việt--Anh kết hợp Học máy truyền thống và Mô hình ngôn ngữ lớn}}
 
 \author{
-  \textbf{Hoàng Nguyễn} (MSSV: 24020140)\\
-  Trường Đại học Công nghệ\\
-  \texttt{24020140@vnu.edu.vn}
+  \setlength{\tabcolsep}{12pt}
+  \begin{tabular}{cccc}
+    \textbf{Nguyễn Huy Hoàng} & \textbf{Lại Quang Hải} & \textbf{Ngô Đức Duy} & \textbf{Đỗ Việt Dũng} \\
+    24020140 & 24021455 & 24022311 & 23020343 \\
+  \end{tabular}
 }
-
 \date{Ngày 29 tháng 12 năm 2026}
 
 \begin{document}
@@ -53,7 +54,7 @@ Sự phổ biến nhanh chóng của các mô hình ngôn ngữ lớn (LLM) như
 \begin{enumerate}
   \item Xây dựng pipeline huấn luyện và đánh giá tái lập được trên bộ dữ liệu song ngữ Việt--Anh \texttt{FAIDSet}, đảm bảo tiền xử lý chuẩn hóa và không rò rỉ dữ liệu giữa \texttt{Train}, \texttt{Validation} và \texttt{Test}.
   \item So sánh và kiểm chứng định lượng qua thực nghiệm \textit{ablation} giữa việc bổ sung đặc trưng hình thái ký tự, đặc trưng văn phong (\texttt{StylometricFeatures}) và việc mở rộng dữ liệu đa chủ đề \texttt{HC3}.
-  \item Đối chiếu hiệu năng giữa hai mô hình học máy có giám sát (\texttt{Logistic Regression}, \texttt{LinearSVC}) và LLM chạy cục bộ (\texttt{Qwen 2.5 1.5B} trong thí nghiệm sơ bộ và \texttt{Qwen 2.5 3B} trong hệ thống chính).
+  \item Đối chiếu hiệu năng giữa hai mô hình học máy có giám sát (\texttt{Logistic Regression}, \texttt{LinearSVC}) và LLM chạy cục bộ.
   \item Đánh giá khả năng tổng quát hóa ngoài miền (\textit{out-of-domain} --- OOD) theo hai trục ngôn ngữ (Việt/Anh) và phong cách (Học thuật/Đời thường), đồng thời triển khai giao diện web 1 trang minh bạch, có giải thích kết quả.
 \end{enumerate}
 
@@ -253,12 +254,12 @@ Từ Bảng~\ref{tab:ablation} và Hình~\ref{fig:ablation}, có hai kết luậ
 \label{fig:ablation}
 \end{figure}
 
-\subsection{Thực nghiệm LLM cục bộ (Qwen 2.5 1.5B và Qwen 2.5 3B)}
+\subsection{Thực nghiệm LLM cục bộ (Qwen 2.5 3B)}
 
 Hệ thống ghi nhận hai lượt đánh giá độc lập với họ mô hình Qwen qua Ollama:
 \begin{enumerate}
-  \item \textbf{Thí nghiệm sơ bộ với \texttt{qwen2.5:1.5b} (Q4\_K\_M, Ollama 0.18.3):} chạy trên 100 mẫu cân bằng của tập \texttt{Test} gồm 50 \texttt{human-text} và 50 \texttt{gpt-text} (seed 42, \texttt{temperature = 0}, \texttt{num\_ctx = 8192}, \texttt{num\_predict = 48}, giới hạn 2.400 byte UTF-8 lấy đầu--cuối). Chế độ \textit{few-shot} sử dụng 4 ví dụ từ tập \texttt{Train} (2 \texttt{Human}, 2 \texttt{AI}, tối đa 600 byte mỗi ví dụ). Cả 200 lượt gọi đều trả về JSON hợp lệ.
-  \item \textbf{Đánh giá mô hình tích hợp \texttt{qwen2.5:3b} (\textit{zero-shot}):} chạy trên 100 mẫu cân bằng bao quát cả 4 nguồn của \texttt{FAIDSet} (\texttt{human-text}: 50; \texttt{deepseek-text}: 17; \texttt{gemini-text}: 17; \texttt{gpt-text}: 16), đạt 100/100 phản hồi hợp lệ (0 lỗi).
+  \item \textbf{Thí nghiệm sơ bộ với \texttt{qwen2.5:3b} (Q4\_K\_M, Ollama 0.18.3):} chạy trên 100 mẫu cân bằng của tập \texttt{Test} gồm 50 \texttt{human-text} và 50 \texttt{gpt-text} (seed 42, \texttt{temperature = 0}, \texttt{num\_ctx = 8192}, \texttt{num\_predict = 48}, giới hạn 2.400 byte UTF-8 lấy đầu--cuối). Chế độ \textit{few-shot} sử dụng 4 ví dụ từ tập \texttt{Train} (2 \texttt{Human}, 2 \texttt{AI}, tối đa 600 byte mỗi ví dụ). 
+  \item \textbf{Đánh giá mô hình tích hợp \texttt{qwen2.5:3b} (\textit{zero-shot}):} chạy trên 100 mẫu cân bằng bao quát cả 4 nguồn của \texttt{FAIDSet} (\texttt{human-text}: 50; \texttt{deepseek-text}: 17; \texttt{gemini-text}: 17; \texttt{gpt-text}: 16)
 \end{enumerate}
 
 \begin{table}[H]
@@ -269,14 +270,14 @@ Hệ thống ghi nhận hai lượt đánh giá độc lập với họ mô hìn
 \toprule
 \textbf{Mô hình \& chế độ} & \textbf{Phạm vi nguồn} & \textbf{Đúng} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{F1 (\texttt{AI})} & \textbf{F1 (\texttt{Human})} \\
 \midrule
-\texttt{qwen2.5:1.5b} (Zero-shot) & Human + GPT & 51/100 & 51,00\% & 0,4650 & 0,6202 & 0,3099 \\
-\texttt{qwen2.5:1.5b} (Few-shot, 4 ví dụ) & Human + GPT & 60/100 & 60,00\% & 0,5544 & 0,6970 & 0,4118 \\
+\texttt{qwen2.5:3b} (Zero-shot)& Human + GPT & 51/100 & 51,00\% & 0,4650 & 0,6202 & 0,3099 \\
+\texttt{qwen2.5:3b} (Few-shot, 4 ví dụ)& Human + GPT & 60/100 & 60,00\% & 0,5544 & 0,6970 & 0,4118 \\
 \texttt{qwen2.5:3b} (Zero-shot, hệ thống) & Đủ 4 nguồn & 41/100 & 41,00\% & 0,3924 & 0,4957 & 0,2892 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Trong thí nghiệm \texttt{1.5B}, \textit{few-shot} cải thiện +9 điểm phần trăm Accuracy và +0,0894 Macro-F1 so với \textit{zero-shot}, nhưng vẫn gắn nhãn nhầm 36/50 văn bản \texttt{Human} thành \texttt{AI}. Đối với \texttt{qwen2.5:3b} trên đủ 4 nguồn, ma trận nhầm lẫn gồm \texttt{AI}$\rightarrow$\texttt{AI}: 29, \texttt{AI}$\rightarrow$\texttt{Human}: 21, \texttt{Human}$\rightarrow$\texttt{Human}: 12 và \texttt{Human}$\rightarrow$\texttt{AI}: 38; độ chính xác theo từng nguồn là \texttt{deepseek-text} 11/17 (64,71\%), \texttt{gemini-text} 10/17 (58,82\%), \texttt{gpt-text} 8/16 (50,00\%) và \texttt{human-text} 12/50 (24,00\%). Điều này cho thấy các mô hình Qwen cỡ nhỏ khi chưa tinh chỉnh (\textit{fine-tune}) cho bài toán phát hiện AI thường bị thiên lệch dự đoán \texttt{AI} trước văn bản học thuật trang trọng của con người.
+Trong thí nghiệm, \textit{few-shot} cải thiện +9 điểm phần trăm Accuracy và +0,0894 Macro-F1 so với \textit{zero-shot}, nhưng vẫn gắn nhãn nhầm 36/50 văn bản \texttt{Human} thành \texttt{AI}. Đối với \texttt{qwen2.5:3b} trên đủ 4 nguồn, ma trận nhầm lẫn gồm \texttt{AI}$\rightarrow$\texttt{AI}: 29, \texttt{AI}$\rightarrow$\texttt{Human}: 21, \texttt{Human}$\rightarrow$\texttt{Human}: 12 và \texttt{Human}$\rightarrow$\texttt{AI}: 38; độ chính xác theo từng nguồn là \texttt{deepseek-text} 11/17 (64,71\%), \texttt{gemini-text} 10/17 (58,82\%), \texttt{gpt-text} 8/16 (50,00\%) và \texttt{human-text} 12/50 (24,00\%). Điều này cho thấy các mô hình Qwen cỡ nhỏ khi chưa tinh chỉnh (\textit{fine-tune}) cho bài toán phát hiện AI thường bị thiên lệch dự đoán \texttt{AI} trước văn bản học thuật trang trọng của con người.
 
 \subsection{Đánh giá ngoài miền (OOD) trên 24 mẫu thủ công}
 
@@ -330,19 +331,19 @@ Giao diện web \textbf{AI-Generated Text Detector} (\texttt{app/app.py}) đư�
 \begin{itemize}
   \item \textbf{Lệch miền học thuật so với đời thường (\textit{Domain Shift}):} Vì dữ liệu huấn luyện \texttt{FAIDSet} tập trung vào văn phong học thuật, mô hình ML học rất tốt đặc trưng từ vựng và cấu trúc câu của bài nghiên cứu (99,01\% trên \texttt{Test}, 91,67\% trên \texttt{academic} OOD), nhưng suy giảm mạnh trên văn bản giao tiếp tự nhiên (50,00\%, Macro-F1 0,3333).
   \item \textbf{Đánh đổi khi bổ sung \texttt{HC3}:} Thực nghiệm \texttt{C4}--\texttt{C6} cho thấy việc trộn 3.000 mẫu \texttt{HC3} vào tập huấn luyện kéo tụt kết quả \texttt{FAIDSet Test} ở mọi trọng số đã thử, do đó \texttt{NO\_HC3} là lựa chọn hợp lý nhất cho bài toán học thuật song ngữ hiện tại.
-  \item \textbf{Thiên lệch của LLM \textit{zero-shot} cỡ nhỏ:} Cả \texttt{qwen2.5:1.5b} lẫn \texttt{qwen2.5:3b} đều gắn nhãn nhầm nhiều bài học thuật do con người viết thành \texttt{AI}. Việc giữ \texttt{Qwen 2.5 3B} trong hệ thống chủ yếu nhằm cung cấp góc nhìn ngữ nghĩa đối lập và giải thích tiếng Việt dễ đọc khi trình diễn.
+  \item \textbf{Thiên lệch của LLM \textit{zero-shot} cỡ nhỏ:} Qwen đều gắn nhãn nhầm nhiều bài học thuật do con người viết thành \texttt{AI}. Việc giữ \texttt{Qwen 2.5 3B} trong hệ thống chủ yếu nhằm cung cấp góc nhìn ngữ nghĩa đối lập và giải thích tiếng Việt dễ đọc khi trình diễn.
   \item \textbf{Sai khác tham số nhỏ giữa pipeline chính và ablation:} Mô hình chốt lưu với \texttt{style\_weight = 1,0}, trong khi \texttt{C3}--\texttt{C6} trong script ablation chạy ở \texttt{style\_weight = 0,3}. Dù chênh lệch trên tập \texttt{Test} rất nhỏ (LinearSVC 99,01\% so với 99,03\%), việc đồng nhất tham số này nên được hoàn thiện trong các phiên bản sau.
   \item \textbf{Hướng phát triển:} mở rộng tập dữ liệu đời thường tiếng Việt và tiếng Anh có kiểm soát chất lượng, tinh chỉnh mô hình transformer đa ngôn ngữ hoặc áp dụng LoRA cho Qwen trên tập phát hiện AI, và mở rộng bộ kiểm thử ngoài miền vượt mức 24 mẫu hiện tại.
 \end{itemize}
 
 \section{Kết luận}
 
-Đồ án đã hoàn thiện toàn bộ pipeline \textbf{AGTD} từ tiền xử lý, trích xuất đặc trưng 100.005 chiều, huấn luyện mô hình học máy, thực nghiệm ablation (\texttt{C1}--\texttt{C6}), đối chiếu với \texttt{Qwen 2.5} (\texttt{1.5B} và \texttt{3B}) qua Ollama, kiểm thử ngoài miền (OOD) đến triển khai ứng dụng web Streamlit 1 trang biểu quyết đồng thuận 3 mô hình. Cấu hình chốt \texttt{NO\_HC3} với \textbf{LinearSVC} đạt \textbf{99,01\%} Accuracy (\textbf{0,9897} Macro-F1, \textbf{0,9995} ROC-AUC) trên tập \texttt{FAIDSet Test} và \textbf{91,67\%} trên nhóm học thuật ngoài miền, đồng thời chỉ ra rõ giới hạn trên văn bản đời thường cũng như thiên lệch của LLM \textit{zero-shot} cỡ nhỏ để định hướng cải tiến thực tiễn.
+Đồ án đã hoàn thiện toàn bộ pipeline \textbf{AGTD} từ tiền xử lý, trích xuất đặc trưng 100.005 chiều, huấn luyện mô hình học máy, thực nghiệm ablation (\texttt{C1}--\texttt{C6}), đối chiếu với \texttt{Qwen 2.5} qua Ollama, kiểm thử ngoài miền (OOD) đến triển khai ứng dụng web Streamlit 1 trang biểu quyết đồng thuận 3 mô hình. Cấu hình chốt \texttt{NO\_HC3} với \textbf{LinearSVC} đạt \textbf{99,01\%} Accuracy (\textbf{0,9897} Macro-F1, \textbf{0,9995} ROC-AUC) trên tập \texttt{FAIDSet Test} và \textbf{91,67\%} trên nhóm học thuật ngoài miền, đồng thời chỉ ra rõ giới hạn trên văn bản đời thường cũng như thiên lệch của LLM \textit{zero-shot} cỡ nhỏ để định hướng cải tiến thực tiễn.
 
 \begin{thebibliography}{9}
 \bibitem{faidset} FAIDSet Dataset (Vietnamese--English AI-generated academic text dataset), Hugging Face: \url{https://huggingface.co/datasets/ngocminhta/FAIDSet}.
 \bibitem{hc3} Hello-SimpleAI/HC3 (Human ChatGPT Comparison Corpus), Hugging Face: \url{https://huggingface.co/datasets/Hello-SimpleAI/HC3}.
-\bibitem{qwen} Qwen2.5 Models (\texttt{qwen2.5:1.5b}, \texttt{qwen2.5:3b}) via Ollama Library: \url{https://ollama.com/library/qwen2.5}.
+\bibitem{qwen} Qwen2.5 Models via Ollama Library: \url{https://ollama.com/library/qwen2.5}.
 \bibitem{ollama} Ollama Local LLM Runtime: \url{https://ollama.com}.
 \bibitem{repo} Kho mã nguồn dự án AGTD: \url{https://github.com/teuanxoi/AGTD}.
 \end{thebibliography}
